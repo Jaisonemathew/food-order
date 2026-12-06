@@ -1,6 +1,7 @@
 <?php 
     //Include COnstants Page
     include('../config/constants.php');
+    include('partials/login-check.php');
 
     //echo "Delete Food Page";
 

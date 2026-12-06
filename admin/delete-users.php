@@ -2,6 +2,7 @@
 
     //Include constants.php file here
     include('../config/constants.php');
+    include('partials/login-check.php');
 
     // 1. get the ID of Admin to be deleted
     $id = $_GET['id'];

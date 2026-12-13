@@ -15,6 +15,7 @@
         ?>
 
         <form action="" method="POST">
+            <?php echo csrf_field(); ?>
 
             <table class="tbl-30">
                 <tr>
@@ -78,49 +79,36 @@
 
     if(isset($_POST['submit']))
     {
-        // Button Clicked
-        //echo "Button Clicked";
+        if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            $_SESSION['add'] = "<div class='error'>Invalid request.</div>";
+            header("location:".SITEURL.'admin/add-users.php');
+            exit;
+        }
 
-        //1. Get the Data from form
-      
-        $hash = ($_POST['password']);
-        $password= password_hash($hash, 
-        PASSWORD_DEFAULT); 
-        $full_name = $_POST['customer_name'];
-        $username = $_POST['username'];
-        $customer_email= $_POST['customer_email'];
-        $customer_contact= $_POST['customer_contact'];
-        $customer_address= $_POST['customer_address'];
+        $password = password_hash($_POST['password'] ?? '', PASSWORD_DEFAULT);
+        $full_name = trim($_POST['customer_name'] ?? '');
+        $username = trim($_POST['username'] ?? '');
+        $customer_email = trim($_POST['customer_email'] ?? '');
+        $customer_contact = trim($_POST['customer_contact'] ?? '');
+        $customer_address = trim($_POST['customer_address'] ?? '');
 
+        $stmt = mysqli_prepare($conn, "INSERT INTO `users` (`username`, `password`, `customer_name`, `customer_email`, `customer_contact`, `customer_address`, `created_at`) VALUES (?, ?, ?, ?, ?, ?, current_timestamp())");
+        mysqli_stmt_bind_param($stmt, "ssssss", $username, $password, $full_name, $customer_email, $customer_contact, $customer_address);
+        $res = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
 
-        //2. SQL Query to Save the data into database
-        $sql = "INSERT INTO `users` ( `username`, 
-        `password`,`customer_name`,`customer_email`,`customer_contact`,`customer_address`,`created_at`) VALUES ('$username', 
-        '$password','$full_name','$customer_email','$customer_contact','$customer_address', current_timestamp())";
- 
-        //3. Executing Query and Saving Data into Datbase
-        $res = mysqli_query($conn, $sql) or die(mysqli_error());
-
-        //4. Check whether the (Query is Executed) data is inserted or not and display appropriate message
-        if($res==TRUE)
+        if($res)
         {
-            //Data Inserted
-            //echo "Data Inserted";
-            //Create a Session Variable to Display Message
             $_SESSION['add'] = "<div class='success'>User Added Successfully.</div>";
-            //Redirect Page to Manage Admin
             header("location:".SITEURL.'admin/manage-users.php');
+            exit;
         }
         else
         {
-            //FAiled to Insert DAta
-            //echo "Faile to Insert Data";
-            //Create a Session Variable to Display Message
             $_SESSION['add'] = "<div class='error'>Failed to Add User.</div>";
-            //Redirect Page to Add Admin
             header("location:".SITEURL.'admin/add-users.php');
+            exit;
         }
-
     }
     
 ?>

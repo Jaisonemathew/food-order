@@ -7,60 +7,50 @@
         <br><br>
 
         <?php 
-            //1. Get the ID of Selected Admin
-            $id=$_GET['id'];
+            $id = (int)($_GET['id'] ?? 0);
 
-            //2. Create SQL Query to Get the Details
-            $sql="SELECT * FROM tbl_admin WHERE id=$id";
+            $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_admin WHERE id = ?");
+            mysqli_stmt_bind_param($stmt, "i", $id);
+            mysqli_stmt_execute($stmt);
+            $res = mysqli_stmt_get_result($stmt);
+            $row = $res ? mysqli_fetch_assoc($res) : null;
+            mysqli_stmt_close($stmt);
 
-            //Execute the Query
-            $res=mysqli_query($conn, $sql);
-
-            //Check whether the query is executed or not
-            if($res==true)
+            if($row)
             {
-                // Check whether the data is available or not
-                $count = mysqli_num_rows($res);
-                //Check whether we have admin data or not
-                if($count==1)
-                {
-                    // Get the Details
-                    //echo "Admin Available";
-                    $row=mysqli_fetch_assoc($res);
-
-                    $full_name = $row['full_name'];
-                    $username = $row['username'];
-                }
-                else
-                {
-                    //Redirect to Manage Admin PAge
-                    header('location:'.SITEURL.'admin/manage-admin.php');
-                }
+                $full_name = $row['full_name'];
+                $username = $row['username'];
+            }
+            else
+            {
+                header('location:'.SITEURL.'admin/');
+                exit;
             }
         
         ?>
 
 
         <form action="" method="POST">
+            <?php echo csrf_field(); ?>
 
             <table class="tbl-30">
                 <tr>
                     <td>Full Name: </td>
                     <td>
-                        <input type="text" name="full_name" value="<?php echo $full_name; ?>">
+                        <input type="text" name="full_name" value="<?php echo e($full_name); ?>">
                     </td>
                 </tr>
 
                 <tr>
                     <td>Username: </td>
                     <td>
-                        <input type="text" name="username" value="<?php echo $username; ?>">
+                        <input type="text" name="username" value="<?php echo e($username); ?>">
                     </td>
                 </tr>
 
                 <tr>
                     <td colspan="2">
-                        <input type="hidden" name="id" value="<?php echo $id; ?>">
+                        <input type="hidden" name="id" value="<?php echo (int)$id; ?>">
                         <input type="submit" name="submit" value="Update Admin" class="btn-secondary">
                     </td>
                 </tr>
@@ -76,37 +66,31 @@
     //Check whether the Submit Button is Clicked or not
     if(isset($_POST['submit']))
     {
-        //echo "Button CLicked";
-        //Get all the values from form to update
-        $id = $_POST['id'];
-        $full_name = $_POST['full_name'];
-        $username = $_POST['username'];
+        if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            $_SESSION['update'] = "<div class='error'>Invalid request.</div>";
+            header('location:'.SITEURL.'admin/');
+            exit;
+        }
 
-        //Create a SQL Query to Update Admin
-        $sql = "UPDATE tbl_admin SET
-        full_name = '$full_name',
-        username = '$username' 
-        WHERE id='$id'
-        ";
+        $id = (int)($_POST['id'] ?? 0);
+        $full_name = trim($_POST['full_name'] ?? '');
+        $username = trim($_POST['username'] ?? '');
 
-        //Execute the Query
-        $res = mysqli_query($conn, $sql);
+        $stmt = mysqli_prepare($conn, "UPDATE tbl_admin SET full_name = ?, username = ? WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "ssi", $full_name, $username, $id);
+        $res = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
 
-        //Check whether the query executed successfully or not
-        if($res==true)
+        if($res)
         {
-            //Query Executed and Admin Updated
             $_SESSION['update'] = "<div class='success'>Admin Updated Successfully.</div>";
-            //Redirect to Manage Admin Page
-            header('location:'.SITEURL.'admin/manage-admin.php');
         }
         else
         {
-            //Failed to Update Admin
-            $_SESSION['update'] = "<div class='error'>Failed to Delete Admin.</div>";
-            //Redirect to Manage Admin Page
-            header('location:'.SITEURL.'admin/manage-admin.php');
+            $_SESSION['update'] = "<div class='error'>Failed to Update Admin.</div>";
         }
+        header('location:'.SITEURL.'admin/');
+        exit;
     }
 
 ?>

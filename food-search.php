@@ -5,15 +5,11 @@
     <section class="food-search text-center">
         <div class="container">
             <?php 
-
-                //Get the Search Keyword
-                // $search = $_POST['search'];
-                $search = mysqli_real_escape_string($conn, $_POST['search']);
-            
+                $search = trim($_POST['search'] ?? '');
             ?>
 
 
-            <h2>Foods on Your Search <a href="#" class="text-white">"<?php echo $search; ?>"</a></h2>
+            <h2>Foods on Your Search <a href="#" class="text-white">"<?php echo e($search); ?>"</a></h2>
 
         </div>
     </section>
@@ -29,15 +25,14 @@
             <?php 
 
                 //SQL Query to Get foods based on search keyword
-                //$search = burger '; DROP database name;
-                // "SELECT * FROM tbl_food WHERE title LIKE '%burger'%' OR description LIKE '%burger%'";
-                $sql = "SELECT * FROM tbl_food WHERE title LIKE '%$search%' OR description LIKE '%$search%'";
-
-                //Execute the Query
-                $res = mysqli_query($conn, $sql);
+                $like = '%' . $search . '%';
+                $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_food WHERE title LIKE ? OR description LIKE ?");
+                mysqli_stmt_bind_param($stmt, "ss", $like, $like);
+                mysqli_stmt_execute($stmt);
+                $res = mysqli_stmt_get_result($stmt);
 
                 //Count Rows
-                $count = mysqli_num_rows($res);
+                $count = $res ? mysqli_num_rows($res) : 0;
 
                 //Check whether food available of not
                 if($count>0)
@@ -46,7 +41,7 @@
                     while($row=mysqli_fetch_assoc($res))
                     {
                         //Get the details
-                        $id = $row['id'];
+                        $id = (int)$row['id'];
                         $title = $row['title'];
                         $price = $row['price'];
                         $description = $row['description'];
@@ -66,7 +61,7 @@
                                     {
                                         //Image Available
                                         ?>
-                                        <img src="<?php echo SITEURL; ?>images/food/<?php echo $image_name; ?>" alt="Chicke Hawain Pizza" class="img-responsive img-curve">
+                                        <img src="<?php echo SITEURL; ?>images/food/<?php echo e($image_name); ?>" alt="<?php echo e($title); ?>" class="img-responsive img-curve">
                                         <?php 
 
                                     }
@@ -75,10 +70,10 @@
                             </div>
 
                             <div class="food-menu-desc">
-                                <h4><?php echo $title; ?></h4>
-                                <p class="food-price">₹<?php echo $price; ?></p>
+                                <h4><?php echo e($title); ?></h4>
+                                <p class="food-price">₹<?php echo e($price); ?></p>
                                 <p class="food-detail">
-                                    <?php echo $description; ?>
+                                    <?php echo e($description); ?>
                                 </p>
                                 <br>
 

@@ -1,71 +1,42 @@
 <?php 
-    //Include COnstants Page
     include('../config/constants.php');
+    include('partials/login-check.php');
 
-    //echo "Delete Food Page";
-
-    if(isset($_GET['id']) && isset($_GET['image_name'])) //Either use '&&' or 'AND'
+    if (isset($_GET['id']) && verify_csrf_token($_GET['csrf_token'] ?? null))
     {
-        //Process to Delete
-        //echo "Process to Delete";
+        $id = (int)$_GET['id'];
 
-        //1.  Get ID and Image NAme
-        $id = $_GET['id'];
-        $image_name = $_GET['image_name'];
+        $sel = mysqli_prepare($conn, "SELECT image_name FROM tbl_food WHERE id = ?");
+        mysqli_stmt_bind_param($sel, "i", $id);
+        mysqli_stmt_execute($sel);
+        $res_sel = mysqli_stmt_get_result($sel);
+        $row = $res_sel ? mysqli_fetch_assoc($res_sel) : null;
+        mysqli_stmt_close($sel);
 
-        //2. Remove the Image if Available
-        //CHeck whether the image is available or not and Delete only if available
-        if($image_name != "")
-        {
-            // IT has image and need to remove from folder
-            //Get the Image Path
-            $path = "../images/food/".$image_name;
-
-            //REmove Image File from Folder
-            $remove = unlink($path);
-
-            //Check whether the image is removed or not
-            if($remove==false)
-            {
-                //Failed to Remove image
-                $_SESSION['upload'] = "<div class='error'>Failed to Remove Image File.</div>";
-                //REdirect to Manage Food
-                header('location:'.SITEURL.'admin/manage-food.php');
-                //Stop the Process of Deleting Food
-                die();
-            }
-
+        if ($row && !empty($row['image_name'])) {
+            remove_image_safe(__DIR__ . '/../images/food', $row['image_name']);
         }
 
-        //3. Delete Food from Database
-        $sql = "DELETE FROM tbl_food WHERE id=$id";
-        //Execute the Query
-        $res = mysqli_query($conn, $sql);
+        $stmt = mysqli_prepare($conn, "DELETE FROM tbl_food WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        $res = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
 
-        //CHeck whether the query executed or not and set the session message respectively
-        //4. Redirect to Manage Food with Session Message
-        if($res==true)
+        if($res)
         {
-            //Food Deleted
             $_SESSION['delete'] = "<div class='success'>Food Deleted Successfully.</div>";
-            header('location:'.SITEURL.'admin/manage-food.php');
         }
         else
         {
-            //Failed to Delete Food
             $_SESSION['delete'] = "<div class='error'>Failed to Delete Food.</div>";
-            header('location:'.SITEURL.'admin/manage-food.php');
         }
-
-        
-
+        header('location:'.SITEURL.'admin/manage-food.php');
+        exit;
     }
     else
     {
-        //Redirect to Manage Food Page
-        //echo "REdirect";
         $_SESSION['unauthorize'] = "<div class='error'>Unauthorized Access.</div>";
         header('location:'.SITEURL.'admin/manage-food.php');
+        exit;
     }
-
 ?>

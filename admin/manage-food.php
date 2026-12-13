@@ -111,7 +111,7 @@
                                         <a href="<?php echo SITEURL; ?>admin/update-food.php?id=<?php echo $id; ?>"><image src="../images/icons/update.png"></a>
                                     </td>
                                     <td>
-                                    <a href="<?php echo SITEURL; ?>admin/delete-food.php?id=<?php echo $id; ?>&image_name=<?php echo $image_name; ?>" ><image src="../images/icons/delete.png"/></a>    
+                                    <a href="<?php echo SITEURL; ?>admin/delete-food.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>" ><image src="../images/icons/delete.png"/></a>    
                                     </td>
                                 </tr>
 

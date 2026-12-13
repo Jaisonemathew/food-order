@@ -6,13 +6,11 @@
         <br><br>
 
         <?php 
-            if(isset($_GET['id']))
-            {
-                $id=$_GET['id'];
-            }
+            $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         ?>
 
         <form action="" method="POST">
+            <?php echo csrf_field(); ?>
         
             <table class="tbl-30">
                 <tr>
@@ -38,7 +36,7 @@
 
                 <tr>
                     <td colspan="2">
-                        <input type="hidden" name="id" value="<?php echo $id; ?>">
+                        <input type="hidden" name="id" value="<?php echo (int)$id; ?>">
                         <input type="submit" name="submit" value="Change Password" class="btn-secondary">
                     </td>
                 </tr>
@@ -55,82 +53,68 @@
             //CHeck whether the Submit Button is Clicked on Not
             if(isset($_POST['submit']))
             {
-                //echo "CLicked";
+                if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+                    $_SESSION['change-pwd'] = "<div class='error'>Invalid request.</div>";
+                    header('location:'.SITEURL.'admin/');
+                    exit;
+                }
 
-                //1. Get the DAta from Form
-                $id=$_POST['id'];
-                $current_password = md5($_POST['current_password']);
-                $new_password = md5($_POST['new_password']);
-                $confirm_password = md5($_POST['confirm_password']);
+                $id = (int)($_POST['id'] ?? 0);
+                $current_password = $_POST['current_password'] ?? '';
+                $new_password = $_POST['new_password'] ?? '';
+                $confirm_password = $_POST['confirm_password'] ?? '';
 
+                $stmt = mysqli_prepare($conn, "SELECT password FROM tbl_admin WHERE id = ?");
+                mysqli_stmt_bind_param($stmt, "i", $id);
+                mysqli_stmt_execute($stmt);
+                $res = mysqli_stmt_get_result($stmt);
+                $row = $res ? mysqli_fetch_assoc($res) : null;
+                mysqli_stmt_close($stmt);
 
-                //2. Check whether the user with current ID and Current Password Exists or Not
-                $sql = "SELECT * FROM tbl_admin WHERE id=$id AND password='$current_password'";
-
-                //Execute the Query
-                $res = mysqli_query($conn, $sql);
-
-                if($res==true)
-                {
-                    //CHeck whether data is available or not
-                    $count=mysqli_num_rows($res);
-
-                    if($count==1)
-                    {
-                        //User Exists and Password Can be CHanged
-                        //echo "User FOund";
-
-                        //Check whether the new password and confirm match or not
-                        if($new_password==$confirm_password)
-                        {
-                            //Update the Password
-                            $sql2 = "UPDATE tbl_admin SET 
-                                password='$new_password' 
-                                WHERE id=$id
-                            ";
-
-                            //Execute the Query
-                            $res2 = mysqli_query($conn, $sql2);
-
-                            //CHeck whether the query exeuted or not
-                            if($res2==true)
-                            {
-                                //Display Succes Message
-                                //REdirect to Manage Admin Page with Success Message
-                                $_SESSION['change-pwd'] = "<div class='success'>Password Changed Successfully. </div>";
-                                //Redirect the User
-                                header('location:'.SITEURL.'admin/manage-admin.php');
-                            }
-                            else
-                            {
-                                //Display Error Message
-                                //REdirect to Manage Admin Page with Error Message
-                                $_SESSION['change-pwd'] = "<div class='error'>Failed to Change Password. </div>";
-                                //Redirect the User
-                                header('location:'.SITEURL.'admin/manage-admin.php');
-                            }
-                        }
-                        else
-                        {
-                            //REdirect to Manage Admin Page with Error Message
-                            $_SESSION['pwd-not-match'] = "<div class='error'>Password Did not Patch. </div>";
-                            //Redirect the User
-                            header('location:'.SITEURL.'admin/manage-admin.php');
-
-                        }
-                    }
-                    else
-                    {
-                        //User Does not Exist Set Message and REdirect
-                        $_SESSION['user-not-found'] = "<div class='error'>User Not Found. </div>";
-                        //Redirect the User
-                        header('location:'.SITEURL.'admin/manage-admin.php');
+                $valid_current = false;
+                if ($row) {
+                    $stored_hash = $row['password'];
+                    if (password_verify($current_password, $stored_hash)) {
+                        $valid_current = true;
+                    } elseif (strlen($stored_hash) === 32 && ctype_xdigit($stored_hash) && hash_equals($stored_hash, md5($current_password))) {
+                        $valid_current = true;
                     }
                 }
 
-                //3. CHeck Whether the New Password and Confirm Password Match or not
+                if ($valid_current)
+                {
+                    if ($new_password === $confirm_password)
+                    {
+                        $new_hash = password_hash($new_password, PASSWORD_DEFAULT);
+                        $stmt2 = mysqli_prepare($conn, "UPDATE tbl_admin SET password = ? WHERE id = ?");
+                        mysqli_stmt_bind_param($stmt2, "si", $new_hash, $id);
+                        $res2 = mysqli_stmt_execute($stmt2);
+                        mysqli_stmt_close($stmt2);
 
-                //4. Change PAssword if all above is true
+                        if($res2)
+                        {
+                            $_SESSION['change-pwd'] = "<div class='success'>Password Changed Successfully.</div>";
+                        }
+                        else
+                        {
+                            $_SESSION['change-pwd'] = "<div class='error'>Failed to Change Password.</div>";
+                        }
+                        header('location:'.SITEURL.'admin/');
+                        exit;
+                    }
+                    else
+                    {
+                        $_SESSION['pwd-not-match'] = "<div class='error'>Password Did not Match.</div>";
+                        header('location:'.SITEURL.'admin/');
+                        exit;
+                    }
+                }
+                else
+                {
+                    $_SESSION['user-not-found'] = "<div class='error'>User Not Found or Current Password Incorrect.</div>";
+                    header('location:'.SITEURL.'admin/');
+                    exit;
+                }
             }
 
 ?>

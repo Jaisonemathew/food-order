@@ -1,65 +1,42 @@
 <?php 
-    //Include Constants File
     include('../config/constants.php');
+    include('partials/login-check.php');
 
-    //echo "Delete Page";
-    //Check whether the id and image_name value is set or not
-    if(isset($_GET['id']) AND isset($_GET['image_name']))
+    if (isset($_GET['id']) && verify_csrf_token($_GET['csrf_token'] ?? null))
     {
-        //Get the Value and Delete
-        //echo "Get Value and Delete";
-        $id = $_GET['id'];
-        $image_name = $_GET['image_name'];
+        $id = (int)$_GET['id'];
 
-        //Remove the physical image file is available
-        if($image_name != "")
-        {
-            //Image is Available. So remove it
-            $path = "../images/category/".$image_name;
-            //REmove the Image
-            $remove = unlink($path);
+        $sel = mysqli_prepare($conn, "SELECT image_name FROM tbl_category WHERE id = ?");
+        mysqli_stmt_bind_param($sel, "i", $id);
+        mysqli_stmt_execute($sel);
+        $res_sel = mysqli_stmt_get_result($sel);
+        $row = $res_sel ? mysqli_fetch_assoc($res_sel) : null;
+        mysqli_stmt_close($sel);
 
-            //IF failed to remove image then add an error message and stop the process
-            if($remove==false)
-            {
-                //Set the SEssion Message
-                $_SESSION['remove'] = "<div class='error'>Failed to Remove Category Image.</div>";
-                //REdirect to Manage Category page
-                header('location:'.SITEURL.'admin/manage-category.php');
-                //Stop the Process
-                die();
-            }
+        if ($row && !empty($row['image_name'])) {
+            remove_image_safe(__DIR__ . '/../images/category', $row['image_name']);
         }
 
-        //Delete Data from Database
-        //SQL Query to Delete Data from Database
-        $sql = "DELETE FROM tbl_category WHERE id=$id";
+        $stmt = mysqli_prepare($conn, "DELETE FROM tbl_category WHERE id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        $res = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
 
-        //Execute the Query
-        $res = mysqli_query($conn, $sql);
-
-        //Check whether the data is delete from database or not
-        if($res==true)
+        if($res)
         {
-            //SEt Success MEssage and REdirect
             $_SESSION['delete'] = "<div class='success'>Category Deleted Successfully.</div>";
-            //Redirect to Manage Category
-            header('location:'.SITEURL.'admin/manage-category.php');
         }
         else
         {
-            //SEt Fail MEssage and Redirecs
             $_SESSION['delete'] = "<div class='error'>Failed to Delete Category.</div>";
-            //Redirect to Manage Category
-            header('location:'.SITEURL.'admin/manage-category.php');
         }
-
- 
-
+        header('location:'.SITEURL.'admin/manage-category.php');
+        exit;
     }
     else
     {
-        //redirect to Manage Category Page
+        $_SESSION['delete'] = "<div class='error'>Unauthorized or invalid request.</div>";
         header('location:'.SITEURL.'admin/manage-category.php');
+        exit;
     }
 ?>

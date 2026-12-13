@@ -26,6 +26,7 @@
 
         <!-- Add CAtegory Form Starts -->
         <form action="" method="POST" enctype="multipart/form-data">
+            <?php echo csrf_field(); ?>
 
             <table class="tbl-30">
                 <tr>
@@ -74,107 +75,44 @@
             //CHeck whether the Submit Button is Clicked or Not
             if(isset($_POST['submit']))
             {
-                //echo "Clicked";
-
-                //1. Get the Value from CAtegory Form
-                $title = $_POST['title'];
-
-                //For Radio input, we need to check whether the button is selected or not
-                if(isset($_POST['featured']))
-                {
-                    //Get the VAlue from form
-                    $featured = $_POST['featured'];
-                }
-                else
-                {
-                    //SEt the Default VAlue
-                    $featured = "No";
-                }
-
-                if(isset($_POST['active']))
-                {
-                    $active = $_POST['active'];
-                }
-                else
-                {
-                    $active = "No";
-                }
-
-                //Check whether the image is selected or not and set the value for image name accoridingly
-                //print_r($_FILES['image']);
-
-                //die();//Break the Code Here
-
-                if(isset($_FILES['image']['name']))
-                {
-                    //Upload the Image
-                    //To upload image we need image name, source path and destination path
-                    $image_name = $_FILES['image']['name'];
-                    
-                    // Upload the Image only if image is selected
-                    if($image_name != "")
-                    {
-
-                        //Auto Rename our Image
-                        //Get the Extension of our image (jpg, png, gif, etc) e.g. "specialfood1.jpg"
-                        $ext = end(explode('.', $image_name));
-
-                        //Rename the Image
-                        $image_name = "Food_Category_".rand(000, 999).'.'.$ext; // e.g. Food_Category_834.jpg
-                        
-
-                        $source_path = $_FILES['image']['tmp_name'];
-
-                        $destination_path = "../images/category/".$image_name;
-
-                        //Finally Upload the Image
-                        $upload = move_uploaded_file($source_path, $destination_path);
-
-                        //Check whether the image is uploaded or not
-                        //And if the image is not uploaded then we will stop the process and redirect with error message
-                        if($upload==false)
-                        {
-                            //SEt message
-                            $_SESSION['upload'] = "<div class='error'>Failed to Upload Image. </div>";
-                            //Redirect to Add CAtegory Page
-                            header('location:'.SITEURL.'admin/add-category.php');
-                            //STop the Process
-                            die();
-                        }
-
-                    }
-                }
-                else
-                {
-                    //Don't Upload Image and set the image_name value as blank
-                    $image_name="";
-                }
-
-                //2. Create SQL Query to Insert CAtegory into Database
-                $sql = "INSERT INTO tbl_category SET 
-                    title='$title',
-                    image_name='$image_name',
-                    featured='$featured',
-                    active='$active'
-                ";
-
-                //3. Execute the Query and Save in Database
-                $res = mysqli_query($conn, $sql);
-
-                //4. Check whether the query executed or not and data added or not
-                if($res==true)
-                {
-                    //Query Executed and Category Added
-                    $_SESSION['add'] = "<div class='success'>Category Added Successfully.</div>";
-                    //Redirect to Manage Category Page
-                    header('location:'.SITEURL.'admin/manage-category.php');
-                }
-                else
-                {
-                    //Failed to Add CAtegory
-                    $_SESSION['add'] = "<div class='error'>Failed to Add Category.</div>";
-                    //Redirect to Manage Category Page
+                if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+                    $_SESSION['add'] = "<div class='error'>Invalid request.</div>";
                     header('location:'.SITEURL.'admin/add-category.php');
+                    exit;
+                }
+
+                $title = trim($_POST['title'] ?? '');
+                $featured = (isset($_POST['featured']) && $_POST['featured'] === 'Yes') ? 'Yes' : 'No';
+                $active = (isset($_POST['active']) && $_POST['active'] === 'Yes') ? 'Yes' : 'No';
+                $image_name = "";
+
+                if(isset($_FILES['image']['name']) && $_FILES['image']['name'] !== "")
+                {
+                    $upload_res = handle_image_upload($_FILES['image'], __DIR__ . '/../images/category', 'Food_Category_');
+                    if (!$upload_res['ok']) {
+                        $_SESSION['upload'] = "<div class='error'>" . e($upload_res['error']) . "</div>";
+                        header('location:'.SITEURL.'admin/add-category.php');
+                        exit;
+                    }
+                    $image_name = $upload_res['filename'];
+                }
+
+                $stmt = mysqli_prepare($conn, "INSERT INTO tbl_category (title, image_name, featured, active) VALUES (?, ?, ?, ?)");
+                mysqli_stmt_bind_param($stmt, "ssss", $title, $image_name, $featured, $active);
+                $res = mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+
+                if($res)
+                {
+                    $_SESSION['add'] = "<div class='success'>Category Added Successfully.</div>";
+                    header('location:'.SITEURL.'admin/manage-category.php');
+                    exit;
+                }
+                else
+                {
+                    $_SESSION['add'] = "<div class='error'>Failed to Add Category.</div>";
+                    header('location:'.SITEURL.'admin/add-category.php');
+                    exit;
                 }
             }
         

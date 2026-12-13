@@ -129,7 +129,7 @@
                                             <a href="<?php echo SITEURL; ?>admin/update-category.php?id=<?php echo $id; ?>"><img src="../images/icons/update.png"/></a>
                                             </td>
                                             <td>
-                                            <a href="<?php echo SITEURL; ?>admin/delete-category.php?id=<?php echo $id; ?>&image_name=<?php echo $image_name; ?>"><img src="../images/icons/delete.png"/></a>
+                                            <a href="<?php echo SITEURL; ?>admin/delete-category.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>"><img src="../images/icons/delete.png"/></a>
                                         </td>
                                     </tr>
 

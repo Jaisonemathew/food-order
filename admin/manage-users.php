@@ -113,7 +113,7 @@
                                             <a href="<?php echo SITEURL; ?>admin/update-users.php?id=<?php echo $id; ?>" ><img src="../images/icons/update-user.png"/></a>
                                         </td>
                                             <td>
-                                            <a href="<?php echo SITEURL; ?>admin/delete-users.php?id=<?php echo $id; ?>" ><img src="../images/icons/delete-user.png"/></a>
+                                            <a href="<?php echo SITEURL; ?>admin/delete-users.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>" ><img src="../images/icons/delete-user.png"/></a>
                                             
                                         </td>
                                     </tr>

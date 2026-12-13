@@ -1,45 +1,37 @@
 
 <?php
-    
+    include('config/constants.php');
+
     $showAlert = false; 
     $showError = false; 
     $exists=false;
         
     if($_SERVER["REQUEST_METHOD"] == "POST") {
-          
-        // Include file which makes the
-        // Database Connection.
-        include('config/constants.php');   
+        if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            $showError = "Invalid request. Please refresh and try again.";
+        } else {
+        $username = trim($_POST["username"] ?? ""); 
+        $password = $_POST["password"] ?? ""; 
+        $cpassword = $_POST["cpassword"] ?? "";
+        $customer_name = trim($_POST["customer_name"] ?? "");
+        $customer_email = trim($_POST["customer_email"] ?? "");
+        $customer_contact = trim($_POST["customer_contact"] ?? "");
+        $customer_address = trim($_POST["customer_address"] ?? "");
         
-        $username = $_POST["username"]; 
-        $password = $_POST["password"]; 
-        $cpassword = $_POST["cpassword"];
-        $customer_name=$_POST["customer_name"];
-        $customer_email=$_POST["customer_email"];
-        $customer_contact=$_POST["customer_contact"];
-        $customer_address=$_POST["customer_address"];
+        $stmt = mysqli_prepare($conn, "SELECT id FROM users WHERE username = ?");
+        mysqli_stmt_bind_param($stmt, "s", $username);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_store_result($stmt);
+        $num = mysqli_stmt_num_rows($stmt);
+        mysqli_stmt_close($stmt);
         
-        $sql = "Select * from users where username='$username'";
-        
-        $result = mysqli_query($conn, $sql);
-        
-        $num = mysqli_num_rows($result); 
-        
-        // This sql query is use to check if
-        // the username is already present 
-        // or not in our Database
         if($num == 0) {
             if(($password == $cpassword) && $exists==false) {
-        
-                $hash = password_hash($password, 
-                                    PASSWORD_DEFAULT);
-                    
-                // Password Hashing is used here. 
-                $sql = "INSERT INTO `users` ( `username`, 
-                    `password`,`customer_name`,`customer_email`,`customer_contact`,`customer_address`,`created_at`) VALUES ('$username', 
-                    '$hash','$customer_name','$customer_email','$customer_contact','$customer_address', current_timestamp())";
-        
-                $result = mysqli_query($conn, $sql);
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $ins = mysqli_prepare($conn, "INSERT INTO `users` (`username`, `password`, `customer_name`, `customer_email`, `customer_contact`, `customer_address`, `created_at`) VALUES (?, ?, ?, ?, ?, ?, current_timestamp())");
+                mysqli_stmt_bind_param($ins, "ssssss", $username, $hash, $customer_name, $customer_email, $customer_contact, $customer_address);
+                $result = mysqli_stmt_execute($ins);
+                mysqli_stmt_close($ins);
         
                 if ($result) {
                     $showAlert = true; 
@@ -48,15 +40,14 @@
             else { 
                 $showError = "Passwords do not match"; 
             }      
-        }// end if 
+        }
         
-       if($num>0) 
-       {
-          $exists="Username not available"; 
-       } 
-        
-    }//end if   
-        
+        if($num>0) 
+        {
+           $exists="Username not available"; 
+        }
+        }
+    }
     ?>
         
     <!doctype html>
@@ -113,10 +104,10 @@
         
             echo ' <div class="alert alert-danger 
                 alert-dismissible fade show" role="alert"> 
-            <strong>Error!</strong> '. $showError.'
+            <strong>Error!</strong> '. e($showError).'
         
            <button type="button" class="close" 
-                data-dismiss="alert aria-label="Close">
+                data-dismiss="alert" aria-label="Close">
                 <span aria-hidden="true">×</span> 
            </button> 
          </div> '; 
@@ -126,7 +117,7 @@
             echo ' <div class="alert alert-danger 
                 alert-dismissible fade show" role="alert">
         
-            <strong>Error!</strong> '. $exists.'
+            <strong>Error!</strong> '. e($exists).'
             <button type="button" class="close" 
                 data-dismiss="alert" aria-label="Close"> 
                 <span aria-hidden="true">×</span> 
@@ -141,6 +132,7 @@
         <h2 class="text-center">Signup Here</h2> 
         <h5>*All fields are required</h5>
         <form action="" method="post">
+            <?php echo csrf_field(); ?>
         
             <div class="form-group"> 
                 <label for="username">Username</label> 

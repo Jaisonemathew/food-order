@@ -1,4 +1,9 @@
-<?php include('partials-front/menu.php'); ?>
+<?php include('partials-front/menu.php');
+if (empty($_SESSION['u_id'])) {
+    header('location:' . SITEURL . 'login.php');
+    exit;
+}
+?>
 
 <div class="main-content">
     <div class="wrapper">
@@ -20,11 +25,12 @@
 <hr>
                     <?php 
                         //Get all the orders from database
-                        $sql = "SELECT * FROM tbl_order WHERE u_id={$_SESSION['u_id']} ORDER BY id DESC"; // DIsplay the Latest Order at First
-                        //Execute Query
-                        $res = mysqli_query($conn, $sql);
-                        //Count the Rows
-                        $count = mysqli_num_rows($res);
+                        $u_id = (int)$_SESSION['u_id'];
+                        $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_order WHERE u_id = ? ORDER BY id DESC");
+                        mysqli_stmt_bind_param($stmt, "i", $u_id);
+                        mysqli_stmt_execute($stmt);
+                        $res = mysqli_stmt_get_result($stmt);
+                        $count = $res ? mysqli_num_rows($res) : 0;
 
                         $sn = 1; //Create a Serial Number and set its initail value as 1
                      
@@ -34,7 +40,7 @@
                             while($row=mysqli_fetch_assoc($res))
                             {
                                 //Get all the order details
-                                $id = $row['id'];
+                                $id = (int)$row['id'];
                                 $food = $row['food'];
                                 $price = $row['price'];
                                 $qty = $row['qty'];
@@ -46,11 +52,11 @@
 
                                     <tr>
                                         <td><?php echo $sn++; ?>. </td>
-                                        <td><?php echo $food; ?></td>
-                                        <td><?php echo $price; ?></td>
-                                        <td><?php echo $qty; ?></td>
-                                        <td><?php echo $total; ?></td>
-                                        <td><?php echo $order_date; ?></td>
+                                        <td><?php echo e($food); ?></td>
+                                        <td><?php echo e($price); ?></td>
+                                        <td><?php echo e($qty); ?></td>
+                                        <td><?php echo e($total); ?></td>
+                                        <td><?php echo e($order_date); ?></td>
 
                                         <td>
                                             <?php 

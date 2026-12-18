@@ -103,14 +103,14 @@
                                     
                                     <tr>
                                         <td><?php echo $sn++; ?>. </td>
-                                        <td><?php echo $full_name; ?></td>
-                                        <td><?php echo $username; ?></td>
-                                        <td><?php echo $email; ?></td>
-                                        <td><?php echo $contact; ?></td>
-                                        <td><?php echo $address; ?></td>
-                                        <td><?php echo $created; ?></td>
+                                        <td><?php echo e($full_name); ?></td>
+                                        <td><?php echo e($username); ?></td>
+                                        <td><?php echo e($email); ?></td>
+                                        <td><?php echo e($contact); ?></td>
+                                        <td><?php echo e($address); ?></td>
+                                        <td><?php echo e($created); ?></td>
                                         <td>
-                                            <a href="<?php echo SITEURL; ?>admin/update-users.php?id=<?php echo $id; ?>" ><img src="../images/icons/update-user.png"/></a>
+                                            <a href="<?php echo SITEURL; ?>admin/update-users.php?id=<?php echo (int)$id; ?>" ><img src="../images/icons/update-user.png"/></a>
                                         </td>
                                             <td>
                                             <a href="<?php echo SITEURL; ?>admin/delete-users.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>" ><img src="../images/icons/delete-user.png"/></a>

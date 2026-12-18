@@ -15,36 +15,43 @@
         $cpassword = $_POST["cpassword"] ?? "";
         $customer_name = trim($_POST["customer_name"] ?? "");
         $customer_email = trim($_POST["customer_email"] ?? "");
-        $customer_contact = trim($_POST["customer_contact"] ?? "");
+        $customer_contact = preg_replace('/\D+/', '', $_POST["customer_contact"] ?? "");
         $customer_address = trim($_POST["customer_address"] ?? "");
         
-        $stmt = mysqli_prepare($conn, "SELECT id FROM users WHERE username = ?");
-        mysqli_stmt_bind_param($stmt, "s", $username);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_store_result($stmt);
-        $num = mysqli_stmt_num_rows($stmt);
-        mysqli_stmt_close($stmt);
-        
-        if($num == 0) {
-            if(($password == $cpassword) && $exists==false) {
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                $ins = mysqli_prepare($conn, "INSERT INTO `users` (`username`, `password`, `customer_name`, `customer_email`, `customer_contact`, `customer_address`, `created_at`) VALUES (?, ?, ?, ?, ?, ?, current_timestamp())");
-                mysqli_stmt_bind_param($ins, "ssssss", $username, $hash, $customer_name, $customer_email, $customer_contact, $customer_address);
-                $result = mysqli_stmt_execute($ins);
-                mysqli_stmt_close($ins);
-        
-                if ($result) {
-                    $showAlert = true; 
-                }
-            } 
-            else { 
-                $showError = "Passwords do not match"; 
-            }      
-        }
-        
-        if($num>0) 
-        {
-           $exists="Username not available"; 
+        if ($customer_contact === '' || strlen($customer_contact) > 15) {
+            $showError = "Please enter a valid phone number.";
+        } else {
+            $stmt = mysqli_prepare($conn, "SELECT id FROM users WHERE username = ?");
+            mysqli_stmt_bind_param($stmt, "s", $username);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_store_result($stmt);
+            $num = mysqli_stmt_num_rows($stmt);
+            mysqli_stmt_close($stmt);
+            
+            if($num == 0) {
+                if(($password == $cpassword) && $exists==false) {
+                    $hash = password_hash($password, PASSWORD_DEFAULT);
+                    try {
+                        $ins = mysqli_prepare($conn, "INSERT INTO `users` (`username`, `password`, `customer_name`, `customer_email`, `customer_contact`, `customer_address`, `created_at`) VALUES (?, ?, ?, ?, ?, ?, current_timestamp())");
+                        mysqli_stmt_bind_param($ins, "ssssss", $username, $hash, $customer_name, $customer_email, $customer_contact, $customer_address);
+                        $result = mysqli_stmt_execute($ins);
+                        mysqli_stmt_close($ins);
+                        if ($result) {
+                            $showAlert = true; 
+                        }
+                    } catch (mysqli_sql_exception $ex) {
+                        $showError = "Could not create account. Please check your details and try again.";
+                    }
+                } 
+                else { 
+                    $showError = "Passwords do not match"; 
+                }      
+            }
+            
+            if($num>0) 
+            {
+               $exists="Username not available"; 
+            }
         }
         }
     }
@@ -75,7 +82,7 @@
     <section class="navbar">
         <div class="container">
             <div class="logo">
-                <a href="http://localhost/food-order/" title="Logo">
+                <a href="<?php echo SITEURL; ?>" title="Logo">
                     <img src="images/logo.png" alt="Restaurant Logo" class="img-responsive">
                 </a>
             </div>
@@ -177,9 +184,7 @@
             <label for="address">Address</label> 
             <div class="form-group">
                
-                <textarea name="customer_address"
-                class="form-control" required>
-         </textarea></div>    
+                <textarea name="customer_address" class="form-control" required></textarea></div>    
         
             <button type="submit" class="btn btn-primary">
             SignUp

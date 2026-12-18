@@ -26,7 +26,7 @@
 
                 //SQL Query to Get foods based on search keyword
                 $like = '%' . $search . '%';
-                $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_food WHERE title LIKE ? OR description LIKE ?");
+                $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_food WHERE active = 'Yes' AND (title LIKE ? OR description LIKE ?)");
                 mysqli_stmt_bind_param($stmt, "ss", $like, $like);
                 mysqli_stmt_execute($stmt);
                 $res = mysqli_stmt_get_result($stmt);

@@ -1,10 +1,10 @@
 <?php 
-    //Include constants.php for SITEURL
-    include('../config/constants.php');
-    //1. Destory the Session
-    session_destroy(); //Unsets $_SESSION['user']
+require_once __DIR__ . '/../config/constants.php';
 
-    //2. REdirect to Login Page
-    header('location:'.SITEURL.'admin/login.php');
+// Unset only admin session keys so customer sessions in the same browser stay intact
+unset($_SESSION['user'], $_SESSION['login']);
+session_regenerate_id(true);
 
+header('location:' . SITEURL . 'admin/login.php');
+exit;
 ?>

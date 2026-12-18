@@ -92,11 +92,11 @@
                         $row4 = mysqli_fetch_assoc($res4);
                         
                         //GEt the Total REvenue
-                        $total_revenue = $row4['Total'];
+                        $total_revenue = $row4['Total'] ?? 0;
 
                     ?>
 
-                    <h1>₹<?php echo $total_revenue; ?></h1>
+                    <h1>₹<?php echo e($total_revenue); ?></h1>
                     <br />
                     Revenue Generated
                 </div>

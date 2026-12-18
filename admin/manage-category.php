@@ -99,7 +99,7 @@
 
                                     <tr>
                                         <td><?php echo $sn++; ?>. </td>
-                                        <td><?php echo $title; ?></td>
+                                        <td><?php echo e($title); ?></td>
 
                                         <td>
 
@@ -110,7 +110,7 @@
                                                     //Display the Image
                                                     ?>
                                                     
-                                                    <img src="<?php echo SITEURL; ?>images/category/<?php echo $image_name; ?>" width="100px" >
+                                                    <img src="<?php echo SITEURL; ?>images/category/<?php echo e($image_name); ?>" width="100px" >
                                                     
                                                     <?php
                                                 }
@@ -123,10 +123,10 @@
 
                                         </td>
 
-                                        <td><?php echo $featured; ?></td>
-                                        <td><?php echo $active; ?></td>
+                                        <td><?php echo e($featured); ?></td>
+                                        <td><?php echo e($active); ?></td>
                                         <td>
-                                            <a href="<?php echo SITEURL; ?>admin/update-category.php?id=<?php echo $id; ?>"><img src="../images/icons/update.png"/></a>
+                                            <a href="<?php echo SITEURL; ?>admin/update-category.php?id=<?php echo (int)$id; ?>"><img src="../images/icons/update.png"/></a>
                                             </td>
                                             <td>
                                             <a href="<?php echo SITEURL; ?>admin/delete-category.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>"><img src="../images/icons/delete.png"/></a>

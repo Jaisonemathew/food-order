@@ -1,7 +1,7 @@
 <?php 
 
-    include('../config/constants.php'); 
-    include('login-check.php');
+    require_once __DIR__ . '/../../config/constants.php'; 
+    require_once __DIR__ . '/login-check.php';
 
 ?>
 

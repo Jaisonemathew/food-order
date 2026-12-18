@@ -1,4 +1,4 @@
-<?php include('config/constants.php'); ?>
+<?php require_once __DIR__ . '/../config/constants.php'; ?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -17,7 +17,7 @@
     <section class="navbar">
         <div class="container">
             <div class="logo">
-                <a href="http://localhost/food-order/" title="Logo">
+                <a href="<?php echo SITEURL; ?>" title="Logo">
                     <img src="images/logo.png" alt="Restaurant Logo" class="img-responsive">
                 </a>
             </div>
@@ -33,19 +33,17 @@
                     <li>
                         <a href="<?php echo SITEURL; ?>foods.php">Foods</a>
                     </li>
-                    <li>            
-							<?php
+                    <?php
 						if(empty($_SESSION["u_id"]))
 							{
-								echo '<li class="nav-item"><a href="login.php" class="nav-link active">Login</a> </li>';
+								echo '<li class="nav-item"><a href="login.php" class="nav-link active">Login</a></li>';
 							}
 						else
 							{
-                                    echo  '<li class="nav-item"><a href="myorders.php" class="nav-link active">Myorders</a> </li>';
-									echo  '<li class="nav-item"><a href="logout.php" class="nav-link active">Logout</a> </li>';
+								echo '<li class="nav-item"><a href="myorders.php" class="nav-link active">Myorders</a></li>';
+								echo '<li class="nav-item"><a href="logout.php" class="nav-link active">Logout</a></li>';
 							}
-						?>
-                    </li>
+					?>
                 </ul>
             </div>
 

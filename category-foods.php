@@ -1,33 +1,29 @@
-    
-    <?php include('partials-front/menu.php'); ?>
+<?php
+require_once __DIR__ . '/config/constants.php';
 
-    <?php 
-        //CHeck whether id is passed or not
-        if(isset($_GET['category_id']))
-        {
-            //Category id is set and get the id
-            $category_id = (int)$_GET['category_id'];
-            // Get the CAtegory Title Based on Category ID
-            $stmt = mysqli_prepare($conn, "SELECT title FROM tbl_category WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "i", $category_id);
-            mysqli_stmt_execute($stmt);
-            $res = mysqli_stmt_get_result($stmt);
-            $row = $res ? mysqli_fetch_assoc($res) : null;
-            mysqli_stmt_close($stmt);
-            if (!$row) {
-                header('location:'.SITEURL);
-                exit;
-            }
-            $category_title = $row['title'];
-        }
-        else
-        {
-            //CAtegory not passed
-            //Redirect to Home page
-            header('location:'.SITEURL);
-            exit;
-        }
-    ?>
+if(isset($_GET['category_id']))
+{
+    $category_id = (int)$_GET['category_id'];
+    $stmt = mysqli_prepare($conn, "SELECT title FROM tbl_category WHERE id = ? AND active = 'Yes'");
+    mysqli_stmt_bind_param($stmt, "i", $category_id);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    $row = $res ? mysqli_fetch_assoc($res) : null;
+    mysqli_stmt_close($stmt);
+    if (!$row) {
+        header('location:'.SITEURL);
+        exit;
+    }
+    $category_title = $row['title'];
+}
+else
+{
+    header('location:'.SITEURL);
+    exit;
+}
+
+include('partials-front/menu.php');
+?>
 
 
     <!-- fOOD sEARCH Section Starts Here -->
@@ -50,7 +46,7 @@
             <?php 
             
                 //Create SQL Query to Get foods based on Selected CAtegory
-                $stmt2 = mysqli_prepare($conn, "SELECT * FROM tbl_food WHERE category_id = ?");
+                $stmt2 = mysqli_prepare($conn, "SELECT * FROM tbl_food WHERE category_id = ? AND active = 'Yes'");
                 mysqli_stmt_bind_param($stmt2, "i", $category_id);
                 mysqli_stmt_execute($stmt2);
                 $res2 = mysqli_stmt_get_result($stmt2);

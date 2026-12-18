@@ -86,8 +86,8 @@
 
                                 <tr>
                                     <td><?php echo $sn++; ?>. </td>
-                                    <td><?php echo $title; ?></td>
-                                    <td>₹<?php echo $price; ?></td>
+                                    <td><?php echo e($title); ?></td>
+                                    <td>₹<?php echo e($price); ?></td>
                                     <td>
                                         <?php  
                                             //CHeck whether we have image or not
@@ -100,18 +100,18 @@
                                             {
                                                 //WE Have Image, Display Image
                                                 ?>
-                                                <img src="<?php echo SITEURL; ?>images/food/<?php echo $image_name; ?>" width="100px">
+                                                <img src="<?php echo SITEURL; ?>images/food/<?php echo e($image_name); ?>" width="100px">
                                                 <?php
                                             }
                                         ?>
                                     </td>
-                                    <td><?php echo $featured; ?></td>
-                                    <td><?php echo $active; ?></td>
+                                    <td><?php echo e($featured); ?></td>
+                                    <td><?php echo e($active); ?></td>
                                     <td>
-                                        <a href="<?php echo SITEURL; ?>admin/update-food.php?id=<?php echo $id; ?>"><image src="../images/icons/update.png"></a>
+                                        <a href="<?php echo SITEURL; ?>admin/update-food.php?id=<?php echo (int)$id; ?>"><img src="../images/icons/update.png"></a>
                                     </td>
                                     <td>
-                                    <a href="<?php echo SITEURL; ?>admin/delete-food.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>" ><image src="../images/icons/delete.png"/></a>    
+                                    <a href="<?php echo SITEURL; ?>admin/delete-food.php?id=<?php echo (int)$id; ?>&csrf_token=<?php echo e(csrf_token()); ?>" ><img src="../images/icons/delete.png"/></a>    
                                     </td>
                                 </tr>
 

@@ -58,7 +58,7 @@
                                     {
                                         //Image Available
                                         ?>
-                                        <img src="<?php echo SITEURL; ?>images/food/<?php echo $image_name; ?>" alt="Chicke Hawain Pizza" class="img-responsive img-curve">
+                                        <img src="<?php echo SITEURL; ?>images/food/<?php echo e($image_name); ?>" alt="<?php echo e($title); ?>" class="img-responsive img-curve">
                                         <?php
                                     }
                                 ?>
@@ -66,14 +66,14 @@
                             </div>
 
                             <div class="food-menu-desc">
-                                <h4><?php echo $title; ?></h4>
-                                <p class="food-price">₹<?php echo $price; ?></p>
+                                <h4><?php echo e($title); ?></h4>
+                                <p class="food-price">₹<?php echo e($price); ?></p>
                                 <p class="food-detail">
-                                    <?php echo $description; ?>
+                                    <?php echo e($description); ?>
                                 </p>
                                 <br>
 
-                                <a href="<?php echo SITEURL; ?>order.php?food_id=<?php echo $id; ?>" class="btn btn-primary">Order Now</a>
+                                <a href="<?php echo SITEURL; ?>order.php?food_id=<?php echo (int)$id; ?>" class="btn btn-primary">Order Now</a>
                             </div>
                         </div>
 

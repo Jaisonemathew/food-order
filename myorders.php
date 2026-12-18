@@ -1,8 +1,10 @@
-<?php include('partials-front/menu.php');
+<?php
+require_once __DIR__ . '/config/constants.php';
 if (empty($_SESSION['u_id'])) {
     header('location:' . SITEURL . 'login.php');
     exit;
 }
+include('partials-front/menu.php');
 ?>
 
 <div class="main-content">

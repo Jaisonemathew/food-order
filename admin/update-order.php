@@ -1,45 +1,85 @@
-<?php include('partials/menu.php'); ?>
+<?php
+require_once __DIR__ . '/../config/constants.php';
+require_once __DIR__ . '/partials/login-check.php';
+
+if (isset($_POST['submit'])) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $_SESSION['update'] = "<div class='error'>Invalid request.</div>";
+        header('location:' . SITEURL . 'admin/manage-order.php');
+        exit;
+    }
+
+    $id = (int)($_POST['id'] ?? 0);
+    $qty = (int)($_POST['qty'] ?? 0);
+    $allowed_statuses = ['Ordered', 'On Delivery', 'Delivered', 'Cancelled'];
+    $status = in_array($_POST['status'] ?? '', $allowed_statuses, true) ? $_POST['status'] : 'Ordered';
+
+    if ($qty < 1) {
+        $_SESSION['update'] = "<div class='error'>Invalid quantity.</div>";
+        header('location:' . SITEURL . 'admin/manage-order.php');
+        exit;
+    }
+
+    $sel = mysqli_prepare($conn, "SELECT price FROM tbl_order WHERE id = ?");
+    mysqli_stmt_bind_param($sel, "i", $id);
+    mysqli_stmt_execute($sel);
+    $res_sel = mysqli_stmt_get_result($sel);
+    $row_sel = $res_sel ? mysqli_fetch_assoc($res_sel) : null;
+    mysqli_stmt_close($sel);
+
+    if (!$row_sel) {
+        $_SESSION['update'] = "<div class='error'>Order not found.</div>";
+        header('location:' . SITEURL . 'admin/manage-order.php');
+        exit;
+    }
+
+    $total = (float)$row_sel['price'] * $qty;
+
+    $stmt2 = mysqli_prepare($conn, "UPDATE tbl_order SET qty = ?, total = ?, status = ? WHERE id = ?");
+    mysqli_stmt_bind_param($stmt2, "idsi", $qty, $total, $status, $id);
+    $res2 = mysqli_stmt_execute($stmt2);
+    mysqli_stmt_close($stmt2);
+
+    if ($res2) {
+        $_SESSION['update'] = "<div class='success'>Order Updated Successfully.</div>";
+    } else {
+        $_SESSION['update'] = "<div class='error'>Failed to Update Order.</div>";
+    }
+    header('location:' . SITEURL . 'admin/manage-order.php');
+    exit;
+}
+
+if (isset($_GET['id'])) {
+    $id = (int)$_GET['id'];
+
+    $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_order WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    $row = $res ? mysqli_fetch_assoc($res) : null;
+    mysqli_stmt_close($stmt);
+
+    if ($row) {
+        $food = $row['food'];
+        $price = (float)$row['price'];
+        $qty = (int)$row['qty'];
+        $status = $row['status'];
+    } else {
+        header('location:' . SITEURL . 'admin/manage-order.php');
+        exit;
+    }
+} else {
+    header('location:' . SITEURL . 'admin/manage-order.php');
+    exit;
+}
+
+include('partials/menu.php');
+?>
 
 <div class="main-content">
     <div class="wrapper">
         <h1>Update Order</h1>
         <br><br>
-
-
-        <?php 
-        
-            //CHeck whether id is set or not
-            if(isset($_GET['id']))
-            {
-                $id = (int)$_GET['id'];
-
-                $stmt = mysqli_prepare($conn, "SELECT * FROM tbl_order WHERE id = ?");
-                mysqli_stmt_bind_param($stmt, "i", $id);
-                mysqli_stmt_execute($stmt);
-                $res = mysqli_stmt_get_result($stmt);
-                $row = $res ? mysqli_fetch_assoc($res) : null;
-                mysqli_stmt_close($stmt);
-
-                if($row)
-                {
-                    $food = $row['food'];
-                    $price = (float)$row['price'];
-                    $qty = (int)$row['qty'];
-                    $status = $row['status'];
-                }
-                else
-                {
-                    header('location:'.SITEURL.'admin/manage-order.php');
-                    exit;
-                }
-            }
-            else
-            {
-                header('location:'.SITEURL.'admin/manage-order.php');
-                exit;
-            }
-        
-        ?>
 
         <form action="" method="POST">
             <?php echo csrf_field(); ?>
@@ -84,63 +124,6 @@
             </table>
         
         </form>
-
-
-        <?php 
-            //CHeck whether Update Button is Clicked or Not
-            if(isset($_POST['submit']))
-            {
-                if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-                    $_SESSION['update'] = "<div class='error'>Invalid request.</div>";
-                    header('location:'.SITEURL.'admin/manage-order.php');
-                    exit;
-                }
-
-                $id = (int)($_POST['id'] ?? 0);
-                $qty = (int)($_POST['qty'] ?? 0);
-                $allowed_statuses = ['Ordered', 'On Delivery', 'Delivered', 'Cancelled'];
-                $status = in_array($_POST['status'] ?? '', $allowed_statuses, true) ? $_POST['status'] : 'Ordered';
-
-                if ($qty < 1) {
-                    $_SESSION['update'] = "<div class='error'>Invalid quantity.</div>";
-                    header('location:'.SITEURL.'admin/manage-order.php');
-                    exit;
-                }
-
-                // Fetch price from DB instead of trusting POST
-                $sel = mysqli_prepare($conn, "SELECT price FROM tbl_order WHERE id = ?");
-                mysqli_stmt_bind_param($sel, "i", $id);
-                mysqli_stmt_execute($sel);
-                $res_sel = mysqli_stmt_get_result($sel);
-                $row_sel = $res_sel ? mysqli_fetch_assoc($res_sel) : null;
-                mysqli_stmt_close($sel);
-
-                if (!$row_sel) {
-                    $_SESSION['update'] = "<div class='error'>Order not found.</div>";
-                    header('location:'.SITEURL.'admin/manage-order.php');
-                    exit;
-                }
-
-                $total = (float)$row_sel['price'] * $qty;
-
-                $stmt2 = mysqli_prepare($conn, "UPDATE tbl_order SET qty = ?, total = ?, status = ? WHERE id = ?");
-                mysqli_stmt_bind_param($stmt2, "idsi", $qty, $total, $status, $id);
-                $res2 = mysqli_stmt_execute($stmt2);
-                mysqli_stmt_close($stmt2);
-
-                if($res2)
-                {
-                    $_SESSION['update'] = "<div class='success'>Order Updated Successfully.</div>";
-                }
-                else
-                {
-                    $_SESSION['update'] = "<div class='error'>Failed to Update Order.</div>";
-                }
-                header('location:'.SITEURL.'admin/manage-order.php');
-                exit;
-            }
-        ?>
-
 
     </div>
 </div>
